@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>UPI app recommender simulator</title>
+<meta name="claude:search" content="Interactive simulator of a recommender system for UPI payment apps. A person scans a QR code with the camera, a photo or a sample, or enters a mobile number or UPI ID, sets the city, and sees which of 21 Indian UPI apps is recommended for the place, time and network, makes a pretend payment and rates it. Bright pink page with a phone mock-up beside a live ranking, adjustable weights and a 1,000-payment test. Also: payment app recommendation demo, UPI routing prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--rani:light-dark(#c2185b,#7d1040);--bg:light-dark(#fff,#1d0b14);--card:light-dark(#fff,#2b121e);--ink:light-dark(#2a0a18,#fbeaf1);--mute:light-dark(#6f4a5a,#cfa9b9);--line:light-dark(#ecd3de,#553040);--soft:light-dark(#fdeef4,#3b1a29);--hot:light-dark(#c2185b,#ff7fb0);--teal:light-dark(#00756b,#4fd6c6);--onhot:light-dark(#fff,#2a0a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Anek Latin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(16px,calc((100vw - 1200px)/2))}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:700}h2{font-size:28px;line-height:1.1}h3{font-size:20px;line-height:1.2}
+small,.m{font-size:15px;color:var(--mute)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.go{background:var(--hot);color:var(--onhot);border-color:transparent;font-weight:600;width:100%;min-height:50px}
+button:disabled{opacity:.5;cursor:default}
+input:not([type]),input[type=text],input[type=tel],input[type=number],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);border-radius:5px}.best .bar i{background:var(--teal)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--rani);color:#fff}.top>p{max-width:62ch;margin:10px 0 26px}
+.top>p.note{background:#0000002e;border-radius:12px;padding:12px 16px;margin:-10px 0 26px;font-size:16px}
+.city{grid-column:1/-1}.city form{display:flex;gap:8px;flex-wrap:wrap}.city input{flex:1 1 180px;width:auto!important}.city small{font-weight:400}
+.stage{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+ol.steps{display:flex;list-style:none;padding:0;margin:0 0 12px;gap:6px}.steps li{flex:1;font-size:14px;line-height:1.2;border-top:4px solid #ffffff55;padding-top:6px}.steps li.on{border-color:#fff;font-weight:600}
+.phone{background:#1b0610;border-radius:42px;padding:11px;box-shadow:0 18px 0 -6px #00000030}
+.scr{background:var(--bg);color:var(--ink);border-radius:32px;min-height:640px;padding:18px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.sb{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.scr h2:focus{outline:0}.fill{flex:1}
+.back{align-self:flex-start;padding:4px 12px;font-size:15px}
+.choice{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;text-align:left;padding:16px;width:100%}.choice svg{width:52px;height:52px;color:var(--hot)}.choice b{display:block;font-size:19px}
+.finder{background:#1b0610;border-radius:18px;padding:22px;display:grid;place-items:center;position:relative}
+.finder svg{width:min(190px,100%);background:#fff;padding:12px;border-radius:8px;display:block}
+.btn{display:grid;place-items:center;min-height:50px;border-radius:10px;border:1px solid var(--line);padding:8px 14px;text-align:center;text-decoration:none;color:inherit}.btn.go{background:var(--hot);color:var(--onhot);border-color:transparent;font-weight:600}.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.finder video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.photo{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;position:relative;text-align:center}.photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.photo:focus-within{outline:3px solid var(--teal)}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.finder::after{content:"";position:absolute;left:12%;right:12%;height:3px;background:#ff5fa0;animation:sc 2.2s ease-in-out infinite alternate}@keyframes sc{from{top:14%}to{top:84%}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:var(--hot);color:var(--onhot);border-color:transparent}
+.amt{display:flex;align-items:center;font-size:42px;font-weight:700;gap:6px}.amt input{font-size:42px;font-weight:700;border:0;border-bottom:3px solid var(--hot);border-radius:0;padding:0;background:none}
+.pick{background:var(--soft);border-radius:18px;padding:16px;display:grid;gap:10px}.pick ul{margin:0;padding-left:20px}.pick li{margin:4px 0}
+.ap{display:flex;align-items:center;gap:12px}.ap>span:nth-child(2){flex:1}.ap b{display:block;line-height:1.2}.ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}.big{font-size:32px;font-weight:700;line-height:1}
+.other{width:100%;text-align:left;margin-bottom:8px}.other[aria-pressed=true]{border:2px solid var(--hot)}
+.mark{width:92px;height:92px;margin:24px auto 0}.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.err{color:var(--hot);font-weight:600;min-height:1.5em}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;padding:0;margin-bottom:5px}.rate{display:flex;gap:6px}.rate label{flex:1;position:relative}.rate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.rate span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px}.rate input:checked+span{background:var(--hot);color:var(--onhot);font-weight:600}.rate input:focus-visible+span{outline:3px solid var(--teal)}
+.side{background:var(--bg);color:var(--ink);border-radius:24px;padding:clamp(16px,2.5vw,28px);display:grid;gap:20px}
+.ctx{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px}.ctx label,.ctx>div{display:grid;gap:4px;font-weight:600;align-content:start}
+.rk{border-top:1px solid var(--line);padding:12px 0}.rk.mine{background:var(--soft);border:2px solid var(--hot);border-radius:14px;padding:12px;margin-bottom:12px}.rk.mine .bar{background:var(--card)}
+.rk summary{display:grid;grid-template-columns:42px minmax(0,1fr) 44px;gap:12px;align-items:center;cursor:pointer;list-style:none}.rk summary::-webkit-details-marker{display:none}.rk .n{font-size:24px;font-weight:700;text-align:right}.rk .bar{margin-top:5px}
+.fx{display:grid;gap:8px;padding:12px 0 4px 54px}.fx div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;font-size:15px}.fx span:last-child{font-weight:600}
+@media(max-width:800px){.stage{grid-template-columns:minmax(0,1fr)}.ph{width:100%;max-width:390px;margin:auto}.fx{padding-left:0}}
+</style>
+<main>
+<section class="band top">
+<h1>UPI app recommender simulator</h1>
+<p>Make a pretend payment on the phone. Change the place, time or network and watch the recommended app change. Simulated payments move no money.</p>
+<p class="note">The app names are real, but every success rate, traffic level, speed and rating is randomly generated. Nothing here shows how these apps really perform, and none of them is connected with this page. <span id="mode"></span></p>
+<div class="stage">
+ <div class="ph"><ol class="steps" id="steps"></ol><div class="phone"><div class="scr" id="scr"></div></div></div>
+ <div class="side">
+  <div><h2>Payment conditions</h2></div>
+  <div class="ctx">
+   <div class="city"><label for="city">City</label><form id="cf"><input type="text" id="city" list="cities" maxlength="200" autocomplete="off" placeholder="City name or map coordinates"><button>Set</button><button type="button" id="live" hidden>Use live location</button></form><datalist id="cities"></datalist><small id="cs" role="status"></small></div>
+   <label for="loc">Area type<select id="loc"></select></label>
+   <label for="net">Network<select id="net"><option value="0">Good</option><option value="1">Fair</option><option value="2">Poor</option></select></label>
+   <label for="pref">App type<select id="pref"><option value="any">Best fit</option><option value="lite">Prefer UPI Lite</option><option value="full">Full version only</option></select></label>
+   <label for="hour" style="grid-column:1/-1"><span>Time: <span id="hl"></span></span><input type="range" id="hour" min="0" max="23"></label>
+  </div>
+  <div><h2>Live ranking</h2><p class="m" id="why"></p></div>
+  <div><div id="rank"></div><button id="more" hidden></button></div>
+ </div>
+</div>
+</section>
+
+<style>
+.two{display:grid;gap:clamp(32px,5vw,56px)}#wts,#sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 36px}
+.w{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;margin-top:12px}.w label{font-weight:600}.w input,.w small{grid-column:1/-1}.w b{text-align:right}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 124px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.set label{display:grid;place-items:center;min-height:44px}
+</style>
+<section class="band"><div class="two">
+ <div><h2>What the score weighs</h2><p class="m">Weights are rescaled to total 100%. Unavailable apps are left out before scoring.</p><div id="wts"></div><p style="margin-top:12px"><button id="wreset">Restore default weights</button> <button id="shuffle">Shuffle the simulated data</button></p></div>
+ <div><div class="head"><h2>Apps on this phone</h2><div class="chips"><button id="aon">Tick all</button><button id="aoff">Untick all</button></div></div><p class="m">“Full + Lite” apps also offer UPI Lite for payments up to ₹1,000. A web page can’t see which apps are installed, so untick any you don’t have, or that are down. At least one must stay ticked to get a recommendation.</p><div id="sets"></div></div>
+</div></section>
+
+<style>
+.soft{background:var(--soft)}.soft .bar{background:var(--card);height:22px}.soft .bar i{border-radius:5px}
+.res{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 150px;gap:8px 16px;align-items:center;margin-top:16px}.res b{font-size:24px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:end;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:15px;color:var(--mute);font-weight:500}
+@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr) auto}.res .bar{grid-column:1/-1;grid-row:auto;order:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:7em 1fr}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+<section class="band soft"><div class="head"><div><h2 id="bh">Does the recommendation help?</h2><p class="m">Sends 1,000 simulated payments through random cities, times, networks and amounts, using your current weights. These are generated figures, not real app performance.</p></div><div class="chips"><button id="batch">Run 1,000 again</button><button id="csv">Copy data as CSV</button></div></div><div id="bres" aria-live="polite"></div></section>
+<section class="band"><div class="head"><div><h2>Your payments</h2><p class="m">Each result updates the success history, and each rating updates the feedback score.</p></div><button id="reset">Clear and start over</button></div><div id="log"></div></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const APPS=[['PhonePe','lite','#5b2a9d','Ph'],['Google Pay','lite','#1f5fbf','G'],['Paytm','lite','#0b6e8f','Pt'],['Navi','lite','#00756b','N'],['super.money','full','#b3400e','s'],['BHIM','lite','#8a5a00','B'],['Amazon Pay','lite','#a8480b','Am'],['CRED','full','#3b3b44','C'],['WhatsApp Pay','full','#1b7a43','W'],['MobiKwik','full','#2456b8','Mk'],['Freecharge','full','#c0392b','F'],['Airtel Thanks','full','#b3122e','A'],['Jupiter','full','#9a3f5f','J'],['Kiwi','full','#4b7a12','K'],['POPclub','full','#7a2fa0','Po'],['YONO SBI','full','#2b4a9b','Y'],['PayZapp (HDFC)','full','#17457a','Pz'],['iMobile (ICICI)','full','#9c4a12','iM'],['Axis Bank app','full','#8c1d4f','Ax'],['Kotak811','full','#b0222a','81'],['bob World','lite','#a64b00','bb']].map(([name,type,c,ab])=>({name,type,c,ab}));
+const CITY=`Mumbai,Maharashtra,19.08,72.88;Delhi,Delhi,28.61,77.21;Bengaluru,Karnataka,12.97,77.59;Hyderabad,Telangana,17.39,78.49;Chennai,Tamil Nadu,13.08,80.27;Kolkata,West Bengal,22.57,88.36;Pune,Maharashtra,18.52,73.86;Ahmedabad,Gujarat,23.02,72.57;Jaipur,Rajasthan,26.91,75.79;Surat,Gujarat,21.17,72.83;Lucknow,Uttar Pradesh,26.85,80.95;Kanpur,Uttar Pradesh,26.45,80.33;Nagpur,Maharashtra,21.15,79.09;Indore,Madhya Pradesh,22.72,75.86;Bhopal,Madhya Pradesh,23.26,77.41;Patna,Bihar,25.59,85.14;Vadodara,Gujarat,22.31,73.18;Ludhiana,Punjab,30.90,75.86;Amritsar,Punjab,31.63,74.87;Chandigarh,Chandigarh,30.73,76.78;Gurugram,Haryana,28.46,77.03;Noida,Uttar Pradesh,28.54,77.39;Agra,Uttar Pradesh,27.18,78.01;Varanasi,Uttar Pradesh,25.32,82.97;Prayagraj,Uttar Pradesh,25.44,81.85;Nashik,Maharashtra,20.00,73.79;Rajkot,Gujarat,22.30,70.80;Jodhpur,Rajasthan,26.24,73.02;Udaipur,Rajasthan,24.59,73.71;Kota,Rajasthan,25.21,75.86;Ranchi,Jharkhand,23.34,85.31;Jamshedpur,Jharkhand,22.80,86.20;Bhubaneswar,Odisha,20.30,85.82;Raipur,Chhattisgarh,21.25,81.63;Guwahati,Assam,26.14,91.74;Dehradun,Uttarakhand,30.32,78.03;Shimla,Himachal Pradesh,31.10,77.17;Srinagar,Jammu and Kashmir,34.08,74.80;Jammu,Jammu and Kashmir,32.73,74.86;Kochi,Kerala,9.93,76.27;Thiruvananthapuram,Kerala,8.52,76.94;Kozhikode,Kerala,11.26,75.78;Coimbatore,Tamil Nadu,11.02,76.96;Madurai,Tamil Nadu,9.93,78.12;Tiruchirappalli,Tamil Nadu,10.79,78.70;Mysuru,Karnataka,12.30,76.64;Mangaluru,Karnataka,12.91,74.86;Hubballi,Karnataka,15.36,75.12;Visakhapatnam,Andhra Pradesh,17.69,83.22;Vijayawada,Andhra Pradesh,16.51,80.65;Warangal,Telangana,17.97,79.59;Panaji,Goa,15.49,73.83;Puducherry,Puducherry,11.94,79.81;Siliguri,West Bengal,26.73,88.40;Gwalior,Madhya Pradesh,26.22,78.18;Jabalpur,Madhya Pradesh,23.18,79.99;Agartala,Tripura,23.83,91.29;Shillong,Meghalaya,25.58,91.89;Imphal,Manipur,24.82,93.94;Gangtok,Sikkim,27.33,88.61`.split(';').map(x=>{const[n,st,la,lo]=x.split(',');return{n,st,la:+la,lo:+lo}});
+const LOCS=['Local market','Metro station','Shopping mall','Residential area','Highway stop'],BK=['Morning','Afternoon','Evening','Night','Peak time'];
+const LOAD=[12,8,6,6,8,16,28,42,56,64,72,90,94,74,62,60,64,74,92,98,90,66,42,24],NET=['Good','Fair','Poor'];
+const F=[['success','Success rate','Past payments at this location and time',40],['traffic','Low traffic','How free the app is at this hour',20],['network','Network fit','How well the app copes with the signal',15],['type','App type','Apps with UPI Lite score higher for payments up to ₹1,000',10],['feedback','Customer feedback','Speed, ease, overall and would-recommend ratings',15]];
+const QR=[{n:'Corner Tea Stall',v:'cornertea@demo',a:40},{n:'Asha Kirana Store',v:'ashakirana@demo',a:''},{n:'Volt Electronics',v:'voltelec@demo',a:4999}];
+const isPeak=h=>[11,12,18,19,20].includes(h),bucket=h=>isPeak(h)?4:h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<22?2:3;
+const hr=h=>(h%12||12)+(h<12?' am':' pm');
+// Everything below is generated from S.seed: no real performance data is used
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const params=seed=>{const r=rng(seed);return APPS.map(()=>({base:.925+r()*.035,share:.35+r()*.65,peak:.02+r()*.07,sens:.2+r()*.6,sec:1.6+r()*1.4,fb:3.6+r()*.6}))};
+const fresh=(seed=41)=>({v:2,seed,hist:APPS.map(()=>({})),fb:params(seed).map(p=>[12,p.fb*12]),w:F.map(f=>f[3]),apps:APPS.map(a=>({name:a.name,type:a.type,up:true})),log:[],ctx:{city:'Mumbai',loc:0,net:0,pref:'any',hour:19},step:'home',pay:{n:'',v:'',a:''},qr:0,mob:'',sel:null,tx:null,rate:{}});
+let lastTop=null,lastSel=null,allR=false,allP=false,S=fresh(),P=params(S.seed),CC=new Map(),err='',timer=0;
+const KEY='upi-reco-sim-2';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,step:S.step=='ask'?'ask':'home',tx:S.step=='ask'?S.tx:null,sel:null}))}catch(e){}};
+
+const load=(i,h)=>clamp(Math.round(LOAD[h]*(.35+.65*P[i].share)),3,98);
+const keyOf=c=>`${c.city.toLowerCase()}|${c.loc}|${bucket(c.hour)}`;
+function base(i,city,loc,b){const k=`${i}|${city.toLowerCase()}|${loc}|${b}`;let x=CC.get(k);if(!x){const at=t=>rng(hash(S.seed+'|'+t))(),r=rng(hash(S.seed+'|'+k)),p=clamp(P[i].base+(at(i+'|'+city.toLowerCase())*.07-.045)+(at(i+'|area'+loc)*.08-.05)+(r()*.04-.02)-(b==4?P[i].peak:0),.6,.985),n=25+Math.floor(r()*90);let s=0;for(let j=0;j<n;j++)s+=r()<p;CC.set(k,x={p,n,s})}return x}
+function cell(i,city,loc,b){const x=base(i,city,loc,b),d=S.hist[i][`${city.toLowerCase()}|${loc}|${b}`]||[0,0];return[x.n+d[0],x.s+d[1]]}
+const overall=(i,city)=>{let n=0,s=0;for(let l=0;l<5;l++)for(let b=0;b<5;b++){const x=cell(i,city,l,b);n+=x[0];s+=x[1]}return s/n};
+const typeFit=(t,c,a)=>c.pref=='full'?80:c.pref=='lite'?(t=='lite'&&a<=1000?100:20):a<=1000?(t=='lite'?100:60):80;
+function score(c,amt){
+ const W=S.w.reduce((a,b)=>a+b,0)||1;
+ return S.apps.map((a,i)=>{ if(!a.up)return null;
+  const[n,s]=cell(i,c.city,c.loc,bucket(c.hour)),rate=(s+10*overall(i,c.city))/(n+10),ld=load(i,c.hour),fb=S.fb[i][1]/S.fb[i][0];
+  const f=[clamp((rate-.7)/.3*100,0,100),100-ld,100-[0,30,75][c.net]*P[i].sens,typeFit(a.type,c,amt),(fb-1)/4*100];
+  return{i,f,rate,n,s,ld,fb,pts:f.map((x,k)=>x*S.w[k]/W),total:f.reduce((t,x,k)=>t+x*S.w[k]/W,0)}
+ }).filter(Boolean).sort((x,y)=>y.total-x.total)}
+const amtNow=()=>Number(S.pay.a)||300;
+const now=()=>score(S.ctx,amtNow());
+const prob=(i,c)=>base(i,c.city,c.loc,bucket(c.hour)).p*(1-Math.max(0,load(i,c.hour)-70)/100*.3)*(1-[0,.07,.28][c.net]*P[i].sens);
+const secs=(i,c)=>P[i].sec*(1+load(i,c.hour)/100*1.2)*(1+[0,.5,1.6][c.net]*P[i].sens);
+const icon=i=>`<span class="ic" style="background:${APPS[i].c}" aria-hidden="true">${esc(S.apps[i].name==APPS[i].name?APPS[i].ab:S.apps[i].name.trim()[0]||'?')}</span>`;
+const kind=i=>S.apps[i].type=='lite'?'Full + Lite':'Full version';
+const when=c=>`${c.city}, ${LOCS[c.loc].toLowerCase()}, ${BK[bucket(c.hour)].toLowerCase()}`;
+const reasons=(x,c)=>{const t=[`${(x.s/x.n*100).toFixed(0)}% of ${x.n} simulated payments worked in ${esc(c.city)} at this kind of place and time`,x.ld<40?`Low traffic right now (${x.ld}% busy)`:x.ld<70?`Moderate traffic (${x.ld}% busy)`:`Busy right now (${x.ld}% of capacity)`,S.apps[x.i].type=='lite'&&amtNow()<=1000&&c.pref!='full'?'UPI Lite can handle this amount':`Full version on a ${NET[c.net].toLowerCase()} network`,`Rated ${x.fb.toFixed(1)} out of 5 in simulated feedback`];return t.map(s=>`<li>${s}</li>`).join('')};
+
+function qrSvg(q){if(typeof qrcode=='undefined')return'<p style="color:#fff">QR image could not load. You can still continue.</p>';
+ const g=qrcode(0,'M');g.addData(`upi://pay?pa=${q.v}&pn=${encodeURIComponent(q.n)}${q.a?'&am='+q.a:''}&cu=INR`);g.make();const n=g.getModuleCount();let d='';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(g.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;return`<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="Sample QR code for ${esc(q.n)}"><path fill="#1b0610" d="${d}"/></svg>`}
+// Camera: frames go through jsQR on this device and are never stored
+// Opening a real UPI app: Android package and iPhone link for each app, in APPS order. null = not confirmed
+const PK=['com.phonepe.app','com.google.android.apps.nbu.paisa.user','net.one97.paytm','com.naviapp','money.super.payments','in.org.npci.upiapp','in.amazon.mShop.android.shopping','com.dreamplug.androidapp','com.whatsapp','com.mobikwik_new','com.freecharge.android','com.myairtelapp','money.jupiter','in.gokiwi.kiwitpap','com.popclub.android','com.sbi.lotusintouch',null,'com.csam.icici.bank.imobile','com.axis.mobile','com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge',null];
+const IOS={0:'phonepe://pay',1:'tez://upi/pay',2:'paytmmp://upi/pay',3:'navi://upi/pay',5:'bhim://upi/pay',6:'amazonpay://upi/pay',7:'credpay://upi/pay'};
+const OS=/Android/i.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'ios':'';
+const isVpa=v=>/^[\w.-]{2,}@[a-z][a-z0-9.]+$/i.test(v)&&!/@demo$/i.test(v);
+const canOpen=()=>!framed&&!!OS&&!!S.pay.q;
+function upiQuery(){const p=new URLSearchParams(S.pay.q);if(!(Number(p.get('am'))>0))p.set('am',Number(S.pay.a).toFixed(2));if(!p.get('cu'))p.set('cu','INR');return[...p].map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v).replace(/%40/g,'@')).join('&')}
+function appLink(i){const own=S.apps[i].name==APPS[i].name,q=upiQuery();if(OS=='android')return own&&PK[i]?`intent://pay?${q}#Intent;scheme=upi;package=${PK[i]};end`:'';return own&&IOS[i]?IOS[i]+'?'+q:''}
+const fixedAm=()=>S.pay.q&&Number(new URLSearchParams(S.pay.q).get('am'))>0;
+const chosen=()=>{const r=now();return r.find(a=>a.i==S.sel)||r[0]};
+function record(t){const h=S.hist[t.i][keyOf(t.c)]??=[0,0];h[0]++;h[1]+=t.ok?1:0;S.log.unshift({a:t.a,n:t.n,app:S.apps[t.i].name,top:t.top,c:`${t.c.city}, ${LOCS[t.c.loc].toLowerCase()}, ${hr(t.c.hour)}, ${NET[t.c.net].toLowerCase()} network`,ok:t.ok,sec:t.sec});S.log.length=Math.min(S.log.length,30)}
+let stream=null,scanT=0,asking=false;const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.setAttribute('aria-label','Live camera view');
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+const stopCam=()=>{clearTimeout(scanT);stream?.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null};
+function decode(src,w,h,max){const k=Math.min(1,max/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);cx.drawImage(src,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height);return jsQR(d.data,cv.width,cv.height)?.data||''}
+function useCode(t){ // true when it is a UPI code
+ if(!/^upi:\/\/pay\/?\?/i.test(t)||t.length>1500)return false;const raw=t.split('?').slice(1).join('?'),p=new URLSearchParams(raw),pa=(p.get('pa')||'').trim(),am=Number(p.get('am'));if(!pa)return false;
+ S.pay={n:(p.get('pn')||pa).trim().slice(0,40),v:pa.slice(0,60),a:am>0?am:'',...(isVpa(pa)?{q:raw}:{})};stopCam();go('amount');return true}
+const say=t=>{err=t;const e=$('scr').querySelector('.err');if(e&&e.textContent!=t)e.textContent=t};
+function look(){if(!stream)return;if(vid.readyState>=2&&vid.videoWidth){const t=decode(vid,vid.videoWidth,vid.videoHeight,640);if(t){if(useCode(t))return;say('That is not a UPI payment code. Try another one.')}}scanT=setTimeout(look,150)}
+async function camera(){if(stream){stopCam();err='';phone();return}if(asking)return;
+ if(typeof jsQR=='undefined'){say('The QR reader could not load. Use a sample code.');return}
+ asking=true;S.camAsked=true;save();say('Waiting for the camera…');
+ try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};
+  const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280}}});
+  if(S.step!='scan'){s.getTracks().forEach(t=>t.stop());return}
+  stream=s;vid.srcObject=s;err='';phone();look();
+  s.getVideoTracks()[0].addEventListener('ended',()=>{if(stream==s){stopCam();if(S.step=='scan'){err='The camera stopped.';phone()}}});
+ }catch(e){if(S.step=='scan')say(e.name=='NotFoundError'?'No camera was found. Take or choose a photo instead.':e.name=='NotReadableError'?'Another app is using the camera. Close it and try again.':'The camera is not available here. Take a photo instead, or open this page in your phone’s browser.')}
+ finally{asking=false;delete S.camAsked;save()}}
+async function photo(f){if(!f)return;if(typeof jsQR=='undefined'){say('The QR reader could not load. Use a sample code.');return}say('Reading the photo…');
+ try{const b=await createImageBitmap(f);let t='';for(const m of[1000,500,1800])if(t=decode(b,b.width,b.height,m))break;b.close();if(S.step!='scan')return;
+  if(!t)say('No QR code found. Move closer and keep it flat and well lit.');else if(!useCode(t))say('That is not a UPI payment code. Try another one.')}catch(e){say('That photo could not be read. Try a JPEG or PNG.')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stopCam();err='Camera stopped while you were away.';phone()}});
+// Location: coordinates are matched to a city on this device and then dropped
+let framed=true;try{framed=window.self!==window.top}catch(e){}
+const canLive=!framed&&!!navigator.geolocation;
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const cityOf=n=>CITY.find(c=>c.n.toLowerCase()==n.toLowerCase()),cs=t=>{$('cs').textContent=t};
+const showCity=t=>{$('city').value=S.ctx.city;const c=cityOf(S.ctx.city);cs(t||(c?c.st:'Not on the built-in list, so new data was generated for it.')+(canLive?'':' Live location needs the standalone version. Here, type a city or paste coordinates from Google Maps.'))};
+function setCity(n,t){S.ctx.city=n;S.sel=null;showCity(t);cond()}
+function near(la,lo,how){if(!(Math.abs(la)<=90&&Math.abs(lo)<=180)){cs('Those coordinates are not valid.');return}const[c,d]=CITY.map(c=>[c,km(la,lo,c.la,c.lo)]).sort((a,b)=>a[1]-b[1])[0];if(d>400){cs('That point is more than 400 km from any listed Indian city. Type a city instead.');return}setCity(c.n,`${how}: ${d<25?'in or near':'nearest listed city, '+Math.round(d)+' km from'} ${c.n}, ${c.st}.`.replace(/, (\d+ km) from/,', $1 away:'))}
+function live(){if(!canLive)return;cs('Finding your location…');navigator.geolocation.getCurrentPosition(p=>near(p.coords.latitude,p.coords.longitude,'Live location'),e=>{cs(e.code==1?'Location permission was refused. Type your city instead.':e.code==3?'Finding your location took too long. Try again or type your city.':'Your location is not available. Type your city instead.');$('city').focus()},{enableHighAccuracy:false,timeout:12000,maximumAge:60000})}
+function typed(){const t=$('city').value.trim(),m=t.match(/(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);if(m)return near(+m[1],+m[2],'From coordinates');const c=cityOf(t.split(',')[0].trim());if(c)return setCity(c.n);if(!/^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,39}$/u.test(t)){cs('Enter a city name, or coordinates such as 19.08, 72.88.');return}setCity(t)}
+const back=s=>`<button class="back" data-go="${s}">Back</button>`,H=t=>`<h2 tabindex="-1">${t}</h2>`;
+const V={
+home:()=>`${H('Who are you paying?')}<p class="m">We’ll suggest the app most likely to work here and now.</p>
+<button class="choice" data-go="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 7h4v4H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3h-3z"/></svg><span><b>Scan a QR code</b><small>Pay a shop or person</small></span></button>
+<button class="choice" data-go="mobile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><b>Enter a mobile number or UPI ID</b><small>Pay a contact</small></span></button>
+<div class="pick"><span>Paying from <b>${esc(S.ctx.city)}</b></span><div class="chips">${canLive?'<button data-act="live">Use live location</button>':''}<button data-act="where">Change city</button><button data-act="mine">Choose my apps (${S.apps.filter(a=>a.up).length} ticked)</button></div></div><div class="fill"></div><p class="m">This simulator never asks for a UPI PIN.</p>`,
+scan:()=>`${back('home')}${H('Scan a QR code')}<div class="finder" id="finder">${stream?'':qrSvg(QR[S.qr])}</div><div class="duo"><button data-act="cam">${stream?'Stop camera':'Use camera'}</button><label class="photo">Take a photo<input type="file" id="shot" accept="image/*" aria-label="Take or choose a photo of a QR code"></label></div><p class="err" role="alert">${err}</p>${stream?'<p class="m">Point the camera at a UPI QR code. Images are read on this device and never saved.</p><div class="fill"></div>':`<p class="m">Or use a sample code.</p><div class="chips">${QR.map((q,i)=>`<button data-qr="${i}" aria-pressed="${i==S.qr}">${q.n}</button>`).join('')}</div><div class="fill"></div><button class="go" data-act="scan">Scan this sample</button>`}`,
+mobile:()=>`${back('home')}${H('Mobile number or UPI ID')}<label for="mob">10-digit number, or an ID such as name@bank</label><input id="mob" type="text" autocapitalize="none" spellcheck="false" maxlength="80" autocomplete="off" value="${esc(S.mob)}" placeholder="99999 00555"><p class="err" role="alert">${err}</p><button data-act="sample">Use sample number</button><div class="fill"></div><button class="go" data-act="mobile">Continue</button>`,
+amount:()=>`${back('home')}${H('Pay '+esc(S.pay.n))}<p class="m">${esc(S.pay.v)}</p><label for="amt">Amount</label><div class="amt"><span>₹</span><input id="amt" inputmode="decimal" autocomplete="off" value="${esc(S.pay.a)}" placeholder="0" ${fixedAm()?'readonly':''}></div><p class="err" role="alert">${err}</p><div class="chips">${fixedAm()?'<span class="m">The QR code sets this amount.</span>':[50,300,1500,5000].map(a=>`<button data-amt="${a}">${inr(a)}</button>`).join('')}</div><div class="fill"></div><button class="go" data-act="amount">Find the best app</button>`,
+pick:()=>{const r=now();if(!r.length)return`${back('amount')}${H('No app is available')}<p>Every app is marked as down. Tick at least one under “Apps on this phone”.</p>`;
+ const x=r.find(a=>a.i==S.sel)||r[0],top=x==r[0];
+ return`${back('amount')}${H(inr(S.pay.a)+' to '+esc(S.pay.n))}<div class="pick"><b>${top?'Recommended for you':'Your choice'}</b><div class="ap">${icon(x.i)}<span><b>${esc(S.apps[x.i].name)}</b><small>${kind(x.i)}</small></span><span class="big" aria-label="Score">${x.total.toFixed(0)}</span></div><ul>${reasons(x,S.ctx)}</ul></div>
+ ${canOpen()?`<button class="go" data-act="hand">Continue to ${esc(S.apps[x.i].name)}</button><button data-act="pay">Simulate it instead</button>`:`<button class="go" data-act="pay">Pay with ${esc(S.apps[x.i].name)}</button><p class="m">${framed||!OS?'This is a simulated payment. To open the real app, use the standalone version on a phone.':'This is a simulated payment. To open the real app, scan a real UPI QR code or enter a UPI ID.'}</p>`}<div><p class="m" style="margin-bottom:8px">Or choose another app</p>${(allP?r:r.slice(0,5)).filter(a=>a!=x).map(a=>`<button class="other ap" data-sel="${a.i}">${icon(a.i)}<span><b>${esc(S.apps[a.i].name)}</b><small>${kind(a.i)}</small></span><b>${a.total.toFixed(0)}</b></button>`).join('')}${!allP&&r.length>5?`<button data-act="allp" style="width:100%">Show all ${r.length} apps</button>`:''}</div>`},
+hand:()=>{const x=chosen();if(!x)return V.pick();const n=esc(S.apps[x.i].name),l=appLink(x.i);return`${back('pick')}${H('Check before you pay')}<dl class="kv"><dt>To</dt><dd>${esc(S.pay.n)}</dd><dt>UPI ID</dt><dd>${esc(S.pay.v)}</dd><dt>Amount</dt><dd>${inr(S.pay.a)}</dd><dt>App</dt><dd>${n}</dd></dl>
+<p class="pick">This opens a real UPI app for a real payment. Check the name and amount again there. Enter your PIN only inside the app.</p><p class="m">The recommendation is based on simulated data.</p><div class="fill"></div>
+${l?`<a class="btn go" data-open="1" href="${esc(l)}">Open ${n}</a>`:`<p class="m">${OS=='ios'?`${n} can’t be opened directly from a web page on iPhone. Go back and choose PhonePe, Google Pay, Paytm, Navi, BHIM, Amazon Pay or CRED, or copy the UPI ID and open ${n} yourself.`:`There is no confirmed direct link for ${n}. Choose it from your phone’s list below.`}</p>`}
+${OS=='android'?`<a class="btn${l?'':' go'}" data-open="1" href="${esc('upi://pay?'+upiQuery())}">See all UPI apps on this phone</a>`:''}<button data-act="copy">Copy UPI ID</button>`},
+ask:()=>`${H('Did the payment go through?')}<p>${inr(S.tx.a)} to ${esc(S.tx.n)}</p><p class="m">This page can’t see the result. Check your UPI app before you answer, and before you try to pay again.</p><label for="used">App you used</label><select id="used">${S.apps.map((a,i)=>`<option value="${i}" ${i==S.tx.i?'selected':''}>${esc(a.name)}</option>`).join('')}</select><div class="fill"></div><button class="go" data-act="yes">Yes, it was successful</button><button data-act="no">No, it failed</button><button data-act="new">I didn’t pay, or it is pending</button>`,
+wait:()=>`<div class="fill"></div><svg class="mark spin" viewBox="0 0 50 50" fill="none" stroke-width="5" aria-hidden="true"><circle cx="25" cy="25" r="20" stroke="var(--line)"/><path d="M25 5a20 20 0 0 1 20 20" stroke="var(--hot)" stroke-linecap="round"/></svg><div style="text-align:center">${H('Paying '+inr(S.pay.a))}<p class="m">Through ${esc(S.apps[S.tx.i].name)}</p></div><div class="fill"></div>`,
+result:()=>{const t=S.tx,alt=t.ok?null:now().find(a=>a.i!=t.i);return`<svg class="mark" viewBox="0 0 50 50" fill="none" stroke="var(--${t.ok?'teal':'hot'})" stroke-width="4" stroke-linecap="round" aria-hidden="true"><circle cx="25" cy="25" r="21"/><path d="${t.ok?'M15 26l7 7 13-15':'M17 17l16 16M33 17L17 33'}"/></svg><div style="text-align:center">${H(t.ok?'Payment successful':'Payment failed')}<p>${inr(t.a)} to ${esc(t.n)}</p><p class="m">${esc(S.apps[t.i].name)} answered in ${t.sec.toFixed(1)} seconds</p>${t.ok?'':'<p class="m">No money was taken in this simulation.</p>'}</div><div class="fill"></div>${alt?`<button data-act="retry" data-i="${alt.i}">Try again with ${esc(S.apps[alt.i].name)}</button>`:''}<button class="go" data-go="feedback">Rate this payment</button>`},
+feedback:()=>`${H('How was '+esc(S.apps[S.tx.i].name)+'?')}<p class="m">1 is poor, 5 is excellent</p>${[['speed','Response time'],['ease','Ease of use'],['all','Overall experience']].map(([k,l])=>`<fieldset><legend>${l}</legend><div class="rate">${[1,2,3,4,5].map(v=>`<label><input type="radio" name="${k}" value="${v}" ${S.rate[k]==v?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>`).join('')}<fieldset><legend>Recommend it for future payments?</legend><div class="rate">${[[5,'Yes'],[3,'Maybe'],[1,'No']].map(([v,l])=>`<label><input type="radio" name="rec" value="${v}" ${S.rate.rec==v?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset><label for="note">Comment (optional)</label><input id="note" type="text" maxlength="120" value="${esc(S.rate.note||'')}"><p class="err" role="alert">${err}</p><button class="go" data-act="rate">Send feedback</button><button data-act="skip">Skip</button>`,
+done:()=>{const t=S.tx;return`<div class="fill"></div>${H('Thanks, the ranking has learned from this')}<div class="pick"><div class="ap">${icon(t.i)}<span><b>${esc(S.apps[t.i].name)}</b><small>Score for this payment’s conditions</small></span></div><p class="big">${t.before.toFixed(1)} → ${t.after.toFixed(1)}</p><p class="m">Customer rating ${t.fb0.toFixed(2)} → ${t.fb1.toFixed(2)} out of 5</p></div><div class="fill"></div><button class="go" data-act="new">Make another payment</button>`}};
+const STEP={home:0,scan:1,mobile:1,amount:1,pick:2,hand:2,ask:2,wait:2,result:2,feedback:3,done:3};
+function phone(focus){if(S.step!='scan')stopCam();$('steps').innerHTML=['Start','Scan or enter','Recommend','Feedback'].map((s,i)=>`<li class="${i<=STEP[S.step]?'on':''}" ${i==STEP[S.step]?'aria-current="step"':''}>${s}</li>`).join('');
+ $('scr').innerHTML=`<div class="sb"><span>${hr(S.ctx.hour)}</span><span>${esc(S.ctx.city)}</span><span>${NET[S.ctx.net]} signal</span></div>`+V[S.step]();if(stream&&$('finder')){$('finder').prepend(vid);vid.play().catch(()=>{})}if(focus)$('scr').querySelector('h2')?.focus({preventScroll:true})}
+function rank(){const r=now(),c=S.ctx,open=new Set([...document.querySelectorAll('.rk[open]')].map(e=>e.dataset.i));
+ // the top app and the app chosen on the phone each open by themselves when they change
+ const top=r[0]?.i??null,mine=S.sel!=null&&S.sel!==top?r.find(x=>x.i==S.sel):null,mi=mine?mine.i:null;
+ if(mi!==lastSel){if(lastSel!=null&&lastSel!==top)open.delete(''+lastSel);if(mi!=null)open.add(''+mi);lastSel=mi}
+ if(top!==lastTop){if(lastTop!=null&&lastTop!==mi)open.delete(''+lastTop);if(top!=null)open.add(''+top);lastTop=top}
+ const list=(allR?r:r.slice(0,6)).filter(x=>x!==mine);if(mine)list.unshift(mine);
+ $('hl').textContent=hr(c.hour)+', '+BK[bucket(c.hour)].toLowerCase();$('hour').setAttribute('aria-valuetext',$('hl').textContent);
+ $('why').textContent=`Score out of 100 for ${inr(amtNow())} at ${when(c)}. Open an app to see its points.`;
+ $('rank').innerHTML=list.map(x=>`<details class="rk ${x.i===top?'best':x===mine?'mine':''}" data-i="${x.i}" ${open.has(''+x.i)?'open':''}><summary>${icon(x.i)}<span><b>${esc(S.apps[x.i].name)}</b> <small>${kind(x.i)}${x.i===top?', recommended':x===mine?`, your choice, ranked ${r.indexOf(x)+1} of ${r.length}`:''}</small><div class="bar"><i style="width:${x.total}%"></i></div></span><span class="n">${x.total.toFixed(0)}</span></summary><div class="fx">${F.map((f,j)=>`<div><span>${f[1]}: ${[`${x.s} of ${x.n} worked`,`${x.ld}% busy`,NET[c.net].toLowerCase()+' signal',S.apps[x.i].type=='lite'?'full + lite':'full',x.fb.toFixed(2)+' of 5'][j]}</span><span>+${x.pts[j].toFixed(1)}</span></div>`).join('')}</div></details>`).join('')||'<p>No app is available. Tick at least one below.</p>';$('more').hidden=r.length<7;$('more').textContent=allR?'Show top 6 only':`Show all ${r.length} apps`}
+function weights(){const W=S.w.reduce((a,b)=>a+b,0)||1;F.forEach((f,i)=>{$('w'+i).value=S.w[i];$('wv'+i).textContent=Math.round(S.w[i]/W*100)+'%'})}
+function log(){$('log').innerHTML=S.log.length?`<table class="stack"><thead><tr><th>Payment</th><th>App</th><th>Conditions</th><th>Result</th><th>Rating</th></tr></thead><tbody>${S.log.map(l=>`<tr><td data-l="Payment">${inr(l.a)} to ${esc(l.n)}</td><td data-l="App">${esc(l.app)}${l.top?' (recommended)':''}</td><td data-l="Conditions">${esc(l.c)}</td><td data-l="Result">${l.ok?'Successful':'Failed'}, ${l.sec==null?'real payment, reported by you':l.sec.toFixed(1)+' s'}</td><td data-l="Rating">${l.r?l.r.toFixed(1)+' of 5':'Not rated'}${l.note?'<br>'+esc(l.note):''}</td></tr>`).join('')}</tbody></table>`:'<p>No payments yet. Complete one on the phone above and it will be listed here.</p>'}
+let rows=[];
+function batch(){const up=S.apps.map((a,i)=>a.up?i:-1).filter(i=>i>=0);if(!up.length){$('bres').innerHTML='<p>No app is available to test.</p>';$('bh').textContent='Does the recommendation help?';return}
+ rows=[];const busy=up[0],R=[['Recommended app',0,0],['Random app',0,0],['Always '+S.apps[busy].name,0,0]],N=1000;
+ for(let k=0;k<N;k++){const c={city:CITY[Math.floor(Math.random()*CITY.length)].n,loc:Math.floor(Math.random()*5),net:[0,0,0,1,1,2][Math.floor(Math.random()*6)],hour:6+Math.floor(Math.random()*17),pref:S.ctx.pref},a=[40,150,300,900,2500,5000][Math.floor(Math.random()*6)],u=Math.random(),sc=score(c,a),row=[k+1,c.city,cityOf(c.city).st,LOCS[c.loc],c.hour,BK[bucket(c.hour)],NET[c.net],a];rows.push(row);
+  [sc[0].i,up[Math.floor(Math.random()*up.length)],busy].forEach((i,j)=>{R[j][1]+=u<prob(i,c);const t=secs(i,c);R[j][2]+=t;const x=sc.find(q=>q.i==i);row.push(S.apps[i].name,S.apps[i].type=='lite'?'Full + Lite':'Full',x.total.toFixed(1),x.ld,u<prob(i,c)?'Success':'Failed',t.toFixed(2))})}
+ const d=(R[0][1]-R[1][1])/10;$('bh').textContent=d>0?`The recommended app succeeded ${d.toFixed(1)} points more often than a random one`:d<0?`With these weights, a random app did ${(-d).toFixed(1)} points better`:'The recommended app did no better than a random one';
+ $('bres').innerHTML=R.map((r,j)=>`<div class="res ${j?'':'best'}"><span>${esc(r[0])}</span><div class="bar"><i style="width:${r[1]/10}%"></i></div><span><b>${(r[1]/10).toFixed(1)}%</b> <small>in ${(r[2]/N).toFixed(1)} s</small></span></div>`).join('')}
+const HEAD=['payment','city','state','area_type','hour_24','time_period','network','amount_inr',...['recommended','random','fixed'].flatMap(x=>['app','app_type','score','traffic_pct','result','seconds'].map(c=>x+'_'+c)),'data_note'];
+const csv=()=>[HEAD,...rows.map(r=>[...r,'Simulated'])].map(r=>r.map(x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\n');
+function all(){showCity();['loc','net','pref','hour'].forEach(k=>$(k).value=S.ctx[k]);
+ $('sets').innerHTML=S.apps.map((a,i)=>`<div class="set"><input type="text" id="an${i}" data-app="${i}" data-k="name" maxlength="30" aria-label="App ${i+1} name" value="${esc(a.name)}"><select id="at${i}" data-app="${i}" data-k="type" aria-label="App ${i+1} type"><option value="lite">Full + Lite</option><option value="full" ${a.type=='full'?'selected':''}>Full only</option></select><label><input type="checkbox" id="au${i}" data-app="${i}" data-k="up" aria-label="App ${i+1} available" ${a.up?'checked':''}></label></div>`).join('');weights();rank();phone();log();batch()}
+const go=s=>{if(s=='home')S.sel=null;if(s!='pick')allP=false;S.step=s;err='';phone(true);rank();save()};
+function pay(i){S.sel=i;const c={...S.ctx},r=now();S.tx={i,c,a:S.pay.a,n:S.pay.n,top:r[0].i==i,sec:secs(i,c)*(.85+Math.random()*.3),ok:Math.random()<prob(i,c),before:r.find(x=>x.i==i).total};S.rate={};go('wait');
+ timer=setTimeout(()=>{record(S.tx);go('result');log()},Math.min(3500,S.tx.sec*450))}
+const reNew=()=>{S.pay={n:'',v:'',a:''};S.sel=null;S.tx=null;S.rate={};go('home')};
+const told=ok=>{const t=S.tx;t.i=+$('used').value;t.ok=ok;const x=score(t.c,t.a);t.top=x[0]?.i==t.i;t.before=x.find(q=>q.i==t.i)?.total||0;S.sel=t.i;S.rate={};record(t);go('feedback');log()};
+const A={hand(){const x=chosen();if(!x)return;S.sel=x.i;go('hand')},yes(){told(true)},no(){told(false)},async copy(b){try{await navigator.clipboard.writeText(S.pay.v);b.textContent='Copied'}catch(e){b.textContent='Copy was blocked'}},
+mine(){$('aoff').scrollIntoView({block:'center'});$('aoff').focus({preventScroll:true})},allp(){allP=true;phone();$('scr').querySelectorAll('.other')[4]?.focus()},live,where(){$('city').scrollIntoView({block:'center'});$('city').focus({preventScroll:true});$('city').select()},cam:camera,
+scan(){stopCam();const q=QR[S.qr];S.pay={n:q.n,v:q.v,a:q.a};go('amount')},
+sample(){S.mob='99999 00555';err='';phone()},
+mobile(){const u=S.mob.trim();if(u.includes('@')){if(!isVpa(u)){err='Enter a valid UPI ID, such as name@bank.';phone();$('mob').focus();return}S.pay={n:u,v:u,a:'',q:'pa='+encodeURIComponent(u)};go('amount');return}const m=S.mob.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');if(!/^[6-9]\d{9}$/.test(m)){err='Enter a 10-digit Indian mobile number or a UPI ID.';phone();$('mob').focus();return}S.pay={n:'contact ending '+m.slice(-4),v:'+91 '+m.slice(0,5)+' '+m.slice(5),a:''};go('amount')},
+amount(){const a=Number(String(S.pay.a).replace(/,/g,''));if(!(a>=1&&a<=100000)){err='Enter an amount from ₹1 to ₹1,00,000.';phone();$('amt').focus();return}S.pay.a=Math.round(a*100)/100;S.sel=null;go('pick')},
+pay(){const r=now();pay((r.find(a=>a.i==S.sel)||r[0]).i)},
+retry(b){const i=+b.dataset.i;if(S.apps[i].up)pay(i);else go('pick')},
+rate(){const r=S.rate;if(!(r.speed&&r.ease&&r.all&&r.rec)){err='Answer all four questions to send.';phone();return}
+ const t=S.tx,v=(+r.speed+ +r.ease+ +r.all+ +r.rec)/4;t.fb0=S.fb[t.i][1]/S.fb[t.i][0];S.fb[t.i][0]++;S.fb[t.i][1]+=v;t.fb1=S.fb[t.i][1]/S.fb[t.i][0];t.after=(score(t.c,t.a).find(x=>x.i==t.i)||{total:t.before}).total;if(S.log[0]){S.log[0].r=v;S.log[0].note=r.note||''}go('done');log()},
+skip:reNew,new:reNew};
+$('loc').innerHTML=LOCS.map((l,i)=>`<option value="${i}">${l}</option>`).join('');
+$('wts').innerHTML=F.map((f,i)=>`<div class="w"><label for="w${i}">${f[1]}</label><b id="wv${i}"></b><small>${f[2]}</small><input type="range" id="w${i}" data-w="${i}" min="0" max="50"></div>`).join('');
+$('scr').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){S.tx={real:true,i:S.sel,c:{...S.ctx},a:S.pay.a,n:S.pay.n,sec:null};S.step='ask';save();setTimeout(()=>{if(S.step=='ask')go('ask')},700);return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go)go(d.go);else if(d.qr){S.qr=+d.qr;phone();$('scr').querySelector(`[data-qr="${d.qr}"]`).focus()}else if(d.amt){S.pay.a=d.amt;err='';phone();rank()}else if(d.sel){S.sel=+d.sel;phone(true);rank();const wide=matchMedia('(min-width:801px)').matches;(wide?document.querySelector('.rk.mine,.rk.best'):$('scr'))?.scrollIntoView({block:wide?'center':'start'})}else if(d.act)A[d.act](b)});
+$('scr').addEventListener('input',e=>{const t=e.target;if(t.id=='mob')S.mob=t.value;else if(t.id=='amt'){S.pay.a=t.value.replace(/,/g,'');rank()}else if(t.id=='note')S.rate.note=t.value;else if(t.name)S.rate[t.name]=t.value});
+$('scr').addEventListener('change',e=>{if(e.target.id=='shot'){const f=e.target.files[0];e.target.value='';if(stream){stopCam();phone()}photo(f)}});
+$('scr').addEventListener('keydown',e=>{if(e.key=='Enter'&&(e.target.id=='mob'||e.target.id=='amt'))A[e.target.id=='mob'?'mobile':'amount']()});
+const cond=()=>{if(S.step=='hand')S.step='pick';rank();if(['pick','home'].includes(S.step))phone();save()};
+['loc','net','pref','hour'].forEach(k=>$(k).addEventListener('input',e=>{S.ctx[k]=k=='pref'?e.target.value:+e.target.value;S.sel=null;cond()}));
+$('wts').addEventListener('input',e=>{S.w[e.target.dataset.w]=+e.target.value;weights();cond()});$('wts').addEventListener('change',batch);
+$('wreset').onclick=()=>{S.w=F.map(f=>f[3]);weights();cond();batch()};
+$('sets').addEventListener('input',e=>{const d=e.target.dataset;S.apps[d.app][d.k]=d.k=='up'?e.target.checked:e.target.value;cond();if(d.k!='name')batch()});$('sets').addEventListener('change',batch);
+const tick=v=>{S.apps.forEach((a,i)=>{a.up=v;$('au'+i).checked=v});S.sel=null;cond();batch()};$('aon').onclick=()=>tick(true);$('aoff').onclick=()=>tick(false);$('more').onclick=()=>{allR=!allR;rank()};
+$('batch').onclick=batch;$('csv').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(csv());b.textContent='Copied'}catch(x){b.textContent='Copy was blocked'}setTimeout(()=>b.textContent='Copy data as CSV',2000)};
+$('cf').addEventListener('submit',e=>{e.preventDefault();typed()});$('city').addEventListener('change',()=>{if(cityOf($('city').value.trim()))typed()});$('live').hidden=!canLive;$('live').onclick=live;$('cities').innerHTML=CITY.map(c=>`<option value="${c.n}">${c.st}</option>`).join('');
+$('shuffle').onclick=()=>{const w=S.w,a=S.apps,c=S.ctx;clearTimeout(timer);stopCam();S=fresh(1+Math.floor(Math.random()*1e6));Object.assign(S,{w,apps:a,ctx:c});P=params(S.seed);CC.clear();err='';all();save()};$('reset').onclick=()=>{clearTimeout(timer);S=fresh();P=params(S.seed);CC.clear();err='';stopCam();all();save()};
+const start=d=>{let o=d&&d.v==2?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.v==2){const f=fresh(o.seed);for(const k of['hist','fb','apps'])o[k]=[...o[k],...f[k].slice(o[k].length)];S={...S,...o}}P=params(S.seed);CC.clear();if(S.camAsked){delete S.camAsked;S.step='scan';err='If you allowed the camera, tap “Use camera” to start it.'}if(S.step=='wait'||S.step=='hand')S.step='pick';if(S.step=='ask'&&!S.tx)S.step='home';if(!framed&&OS&&S.step=='home')S.ctx.hour=new Date().getHours();$('mode').textContent=framed||!OS?'To open real UPI apps, use the standalone version on a phone.':'With a real QR code or UPI ID, you can open the app and pay there. Only you can approve that payment, inside the app.';all()};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
