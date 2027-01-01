@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>UPI payments admin</title>
+<meta name="claude:search" content="Admin dashboard for UPI app recommender transactions. A person switches between real payments, phone demo payments and a 1,000-payment simulated test, filters by date, city, app, result and network, and sees success rates, amounts, ratings and a sortable transaction table. Loads CSV files. Bright pink header on white. Also: payment analytics, transaction report.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--rani:light-dark(#c2185b,#7d1040);--bg:light-dark(#fff,#1d0b14);--card:light-dark(#fff,#2b121e);--ink:light-dark(#2a0a18,#fbeaf1);--mute:light-dark(#6f4a5a,#cfa9b9);--line:light-dark(#ecd3de,#553040);--soft:light-dark(#fdeef4,#3b1a29);--hot:light-dark(#c2185b,#ff7fb0);--teal:light-dark(#00756b,#4fd6c6);--onhot:light-dark(#fff,#2a0a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Anek Latin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3vw,40px) max(16px,calc((100vw - 1200px)/2))}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,44px);line-height:1.05}h2{font-size:26px;line-height:1.15}h3{font-size:20px;line-height:1.25}
+.m{font-size:15px;color:var(--mute)}a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center;position:relative}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+:focus-visible,.btn:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between;align-items:end}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--rani);color:#fff}.top p{max-width:68ch;margin-top:8px}
+.tabs{margin-top:22px}.tabs button{background:#ffffff22;color:#fff;border-color:#ffffff55}.tabs button[aria-pressed=true]{background:#fff;color:#2a0a18;font-weight:600}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#msg{min-height:1.5em;margin-top:12px}
+</style>
+<header class="band top">
+<div class="row sp"><div><h1>UPI payments admin</h1><p id="about"></p></div><a class="btn" id="sim" href="index.html" hidden>Open simulator</a></div>
+<div class="row tabs" id="tabs" role="group" aria-label="Which payments to show"></div>
+<div class="row" style="margin-top:14px"><label class="btn file">Load CSV file<input type="file" id="file" accept=".csv,text/csv" multiple></label><button id="exp">Download this view</button></div>
+<form class="row" id="kf" hidden style="margin-top:14px"><label for="akey">Admin key</label><input type="password" id="akey" autocomplete="off" style="flex:1 1 220px;width:auto;max-width:380px;color:var(--ink)"><button>Show everyone’s payments</button><label class="row" style="gap:8px"><input type="checkbox" id="keep" style="width:22px;min-height:22px"> Remember on this device</label></form>
+<div class="row" id="live" hidden style="margin-top:14px"><span id="lv"></span><button id="rl">Refresh now</button><button id="dc">Disconnect</button></div>
+<p id="msg" role="status"></p>
+</header>
+
+<style>
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.fl label{display:grid;gap:3px;font-size:15px;font-weight:600}
+.soft{background:var(--soft)}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:22px 30px}.k b{display:block;font-size:38px;line-height:1.1}.k span{font-weight:600}
+</style>
+<section class="band soft" style="padding-block:20px"><div class="fl" id="fl">
+<label for="from">From<input type="date" id="from"></label><label for="to">To<input type="date" id="to"></label>
+<label for="city">City<select id="city"></select></label><label for="app">App<select id="app"></select></label>
+<label for="status">Result<select id="status"></select></label><label for="net">Network<select id="net"></select></label>
+<label for="q">Search<input type="search" id="q" placeholder="Payee, comment, ID"></label><button id="clr">Clear filters</button>
+</div></section>
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px clamp(28px,4vw,60px);margin-top:36px}
+.b{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 128px;gap:12px;align-items:center;padding:5px 0;font-size:16px}.b .t{height:16px;background:var(--soft);border-radius:4px;overflow:hidden}.b i{display:block;height:100%;background:var(--hot);border-radius:0 4px 4px 0}.b.hi i{background:var(--teal)}.b span:last-child{font-weight:600;font-size:15px}
+.days{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--line);margin-top:14px}.days div{flex:1;max-width:48px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:14px}.days i{display:block;background:var(--hot);border-radius:4px 4px 0 0;min-height:2px}
+.empty{background:var(--soft);border-radius:20px;padding:clamp(20px,4vw,40px);max-width:760px}.empty ol{padding-left:22px;margin:12px 0}
+@media(max-width:480px){.b{grid-template-columns:minmax(0,105px) minmax(0,1fr) 112px;gap:8px;font-size:15px}}
+</style>
+<main>
+<section class="band" id="none" hidden><div class="empty"></div></section>
+<section class="band" id="dash"><p class="m" id="warn" style="margin-bottom:22px"></p><div class="k" id="kpi"></div><div class="g" id="charts"></div></section>
+
+<style>
+.scroll{overflow-x:auto;margin-top:14px}table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th button{border:0;background:none;padding:0;min-height:36px;font-size:15px;color:var(--mute);font-weight:600;white-space:nowrap}
+td.num{white-space:nowrap}.Failed{color:var(--hot);font-weight:600}.Success{color:var(--teal);font-weight:600}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:8em 1fr}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+<section class="band" id="list" style="padding-top:0"><div class="row sp"><div><h2>Transactions</h2><p class="m" id="cnt"></p></div><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></div><div id="tb" class="scroll"></div></section>
+<section class="band soft"><h2>About this data</h2><p class="m" style="max-width:75ch;margin-top:8px"><b>Real</b> payments are saved when someone opens a UPI app from the simulator, and the result is what they reported, not a bank confirmation. <b>Phone demo</b> payments and the <b>1,000-payment test</b> are randomly generated, so they say nothing about how real apps perform. This page shows payments made in this browser, any CSV you load, and, once you enter your admin key, payments that people agreed to share. Shared payments never include who was paid. Loaded files are forgotten when you close or refresh the page.</p></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),inr=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+let framed=true;try{framed=window.self!==window.top}catch(e){}
+const p2=n=>String(n).padStart(2,'0'),stamp=ms=>{if(!ms)return'';const d=new Date(ms);return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`};
+const KINDS=['Real','Phone demo','Simulated test'],LABEL={Real:'Real payments','Phone demo':'Phone demo','Simulated test':'1,000-payment test'};
+let test=[],loaded=[],local=[],remote=[],D=[],kind=null,sort={k:'time',d:-1},page=0;const SIZE=25;
+
+function parse(t){const R=[];let r=[],c='',q=false;t=t.replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"')q=true;else if(x==','){r.push(c);c=''}else if(x=='\n'||x=='\r'){if(x=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';if(r.length>1||r[0])R.push(r);r=[]}else c+=x}if(c||r.length){r.push(c);R.push(r)}const h=R.shift()||[];return R.map(v=>Object.fromEntries(h.map((k,i)=>[k.trim(),v[i]??''])))}
+const num=x=>x===''||x==null||isNaN(x)?null:+x,un=s=>String(s||'').replace(/^'(?=[=+@-])/,'');
+function row(o){const sim=!o.record_type||o.record_type=='Simulated test',u=sim?'recommended':'used';
+ return{kind:sim?'Simulated test':o.record_type,id:o.payment,time:o.timestamp||'',city:o.city,state:o.state,area:o.area_type,hour:num(o.hour_24),period:o.time_period,net:o.network,amt:num(o.amount_inr)||0,app:o[u+'_app'],status:o[u+'_result']||'Not confirmed',sec:num(o[u+'_seconds']),rec:o.recommended_app,fol:sim?null:o.followed_recommendation=='Yes',sp:num(o.rating_speed),ea:num(o.rating_ease),al:num(o.rating_overall),wo:o.would_recommend||'',avg:num(o.rating_average),note:un(o.comment),payee:un(o.payee),rnd:o.random_result,rndS:num(o.random_seconds),fix:o.fixed_result,fixS:num(o.fixed_seconds),fixA:o.fixed_app}}
+// payments saved by the simulator in this browser
+function fromPhone(){let L=[];try{L=JSON.parse(localStorage.getItem('upi-reco-payments-1'))||[]}catch(e){}
+ local=Array.isArray(L)?L.map(p=>({kind:p.type,id:p.id,time:stamp(p.ts),city:p.city,state:p.state,area:p.area,hour:num(p.hour),period:p.period,net:p.net,amt:+p.amt||0,app:p.app,status:p.status,sec:num(p.sec),rec:p.rec,fol:!!p.followed,sp:num(p.speed),ea:num(p.ease),al:num(p.all),wo:{5:'Yes',3:'Maybe',1:'No'}[p.would]||'',avg:num(p.avg),note:p.note||'',payee:p.payee||''})):[]}
+function merge(){const m=new Map();for(const r of[...loaded,...remote,...local])if(r.kind!='Simulated test')m.set(r.id,r);D=[...m.values(),...test]}
+const of=k=>D.filter(r=>r.kind==k);
+
+const SEL={city:'city',app:'app',status:'status',net:'net'};
+function options(){const R=of(kind);for(const id in SEL){const was=$(id).value,v=[...new Set(R.map(r=>r[SEL[id]]).filter(Boolean))].sort();$(id).innerHTML='<option value="">All</option>'+v.map(x=>`<option>${esc(x)}</option>`).join('');if(v.includes(was))$(id).value=was}
+ const dated=kind!='Simulated test';for(const i of['from','to'])$(i).parentElement.hidden=!dated}
+function filtered(){const f=$('from').value,t=$('to').value,q=$('q').value.trim().toLowerCase(),dated=kind!='Simulated test';return of(kind).filter(r=>{for(const id in SEL)if($(id).value&&r[SEL[id]]!=$(id).value)return false;const d=r.time.slice(0,10);if(dated&&(f&&(!d||d<f)||t&&(!d||d>t)))return false;return!q||[r.payee,r.note,r.id,r.city,r.app].join(' ').toLowerCase().includes(q)})}
+
+const ok=R=>R.filter(r=>r.status=='Success').length,done=R=>R.filter(r=>r.status=='Success'||r.status=='Failed').length,pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'No data',mean=(R,k)=>{const v=R.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+const group=(R,k)=>{const m={};R.forEach(r=>{if(r[k])(m[r[k]]??=[]).push(r)});return Object.entries(m)};
+const tell=x=>{const d=done(x);return`${x.length}, `+(!d?'none finished':d<30?`${ok(x)} of ${d} ok`:pct(ok(x),d))};
+const bar=(n,w,t,hi)=>`<div class="b ${hi?'hi':''}" title="${esc(n)}: ${esc(t)}"><span>${esc(n)}</span><div class="t"><i style="width:${Math.max(0,Math.min(100,w))}%"></i></div><span>${esc(t)}</span></div>`;
+const box=(t,s,b)=>b?`<section><h3>${t}</h3><p class="m">${s}</p>${b}</section>`:'';
+const rates=(G,order)=>{const g=order?order.map(o=>G.find(x=>x[0]==o)).filter(Boolean):G;return g.filter(x=>done(x[1])).map(([n,R])=>bar(n,ok(R)/done(R)*100,`${pct(ok(R),done(R))} of ${done(R)}`)).join('')};
+function draw(){const R=filtered(),real=kind=='Real',sim=kind=='Simulated test',d=done(R),open=R.filter(r=>/Pending|Not confirmed/.test(r.status)).length,av=mean(R,'avg'),sec=mean(R,'sec');
+ $('warn').textContent=real?(d&&d<30?`Only ${d} finished payment${d>1?'s':''} here, so treat the percentages as early signs, not firm results.`:''):'Simulated figures. They do not show how these apps really perform.';$('warn').hidden=!$('warn').textContent;
+ const K=[['Payments',R.length.toLocaleString('en-IN'),real?`${open} pending or not confirmed`:sim?'one app recommended for each':'made on the phone screen'],['Success rate',pct(ok(R),d),`${ok(R)} of ${d} finished payments`],['Amount paid',inr(R.filter(r=>r.status=='Success').reduce((a,r)=>a+r.amt,0)),'successful payments only']];
+ if(!real)K.push(['Average response',sec==null?'No data':sec.toFixed(1)+' s','simulated']);
+ if(!sim){const n=R.filter(r=>r.avg!=null).length,f=R.filter(r=>r.fol).length;K.push(['Average rating',av==null?'None yet':av.toFixed(1)+' of 5',`${n} payment${n==1?'':'s'} rated`],['Used the recommended app',R.length?pct(f,R.length):'No data',`${f} of ${R.length} payments`])}
+ $('kpi').innerHTML=K.map(k=>`<div><span>${k[0]}</span><b>${esc(k[1])}</b><p class="m">${esc(k[2])}</p></div>`).join('');
+ let h='';
+ if(sim&&R.length){const n=R.length,c=k=>R.filter(r=>r[k]=='Success').length,fa=R[0].fixA;h+=box('Recommended app against the alternatives','Success rate on the same payments',[['Recommended',c('status'),1],['Random app',c('rnd')],['Always '+fa,c('fix')]].map(([l,x,hi])=>bar(l,x/n*100,pct(x,n),hi)).join(''))}
+ if(!sim){const G=Object.fromEntries(group(R.map(r=>({...r,day:r.time.slice(0,10)})),'day')),days=Object.keys(G).sort().slice(-14),mx=Math.max(1,...days.map(x=>G[x].length));
+  h+=box('Payments by day',days.length>13?'Latest 14 days with payments':'Days with at least one payment',days.length?`<div class="days">${days.map(x=>`<div title="${x}: ${G[x].length} payments">${G[x].length}<i style="height:${G[x].length/mx*78}%"></i></div>`).join('')}</div><div class="row sp m"><span>${days[0]}</span>${days.length>1?`<span>${days.at(-1)}</span>`:''}</div>`:'')}
+ const A=group(R,'app').sort((a,b)=>b[1].length-a[1].length),am=A[0]?.[1].length||1;
+ h+=box(sim?'Apps recommended most':'Apps used most','Number of payments and how many of the finished ones succeeded',A.slice(0,10).map(([n,x])=>bar(n,x.length/am*100,tell(x))).join('')+(A.length>10?`<p class="m">${A.length-10} more in the table. Use the App filter to see one.</p>`:''));
+ h+=box('Success by time of day','Share of finished payments that succeeded',rates(group(R,'period'),['Morning','Afternoon','Evening','Night','Peak time']));
+ h+=box('Success by network','Share of finished payments that succeeded',rates(group(R,'net'),['Good','Fair','Poor']));
+ h+=box('Success by area type','Share of finished payments that succeeded',rates(group(R,'area').sort((a,b)=>b[1].length-a[1].length)));
+ const C=group(R,'city').sort((a,b)=>b[1].length-a[1].length),cm=C[0]?.[1].length||1;
+ h+=box('Cities with most payments','Number of payments and success rate',C.slice(0,8).map(([n,x])=>bar(n,x.length/cm*100,tell(x))).join(''));
+ if(!sim&&av!=null){const w=R.filter(r=>r.wo),y=w.filter(r=>r.wo=='Yes').length;h+=box('What customers said','Average rating out of 5',[['Response time','sp'],['Ease of use','ea'],['Overall experience','al']].filter(x=>mean(R,x[1])!=null).map(([l,k])=>bar(l,mean(R,k)/5*100,mean(R,k).toFixed(1)+' of 5')).join('')+(w.length?`<p class="m">${y} of ${w.length} would recommend the app they used.</p>`:''))}
+ $('charts').innerHTML=R.length?h:'<p>No payments match these filters.</p>';table(R)}
+
+const COL={Real:[['time','Date and time'],['payee','Payee'],['amt','Amount'],['app','App used'],['status','Result'],['city','Place'],['net','Network'],['avg','Rating']],'Simulated test':[['id','Payment'],['city','Place'],['hour','Hour'],['net','Network'],['amt','Amount'],['app','Recommended app'],['status','Result'],['sec','Response']]};COL['Phone demo']=COL.Real;
+const cell=(r,k)=>k=='amt'?inr(r.amt):k=='city'?`${esc(r.city)}<br><span class="m">${esc(r.area)}</span>`:k=='status'?`<span class="${r.status}">${esc(r.status)}</span>`:k=='avg'?(r.avg==null?'Not rated':r.avg.toFixed(1)+' of 5')+(r.note?`<br><span class="m">${esc(r.note)}</span>`:''):k=='app'?esc(r.app)+(r.fol===false&&r.rec?`<br><span class="m">${esc(r.rec)} was recommended</span>`:''):k=='payee'?esc(r.payee||'Not shared'):k=='time'?esc(r.time||'Not recorded'):k=='hour'?(r.hour==null?'':r.hour+':00'):k=='sec'?(r.sec==null?'':r.sec.toFixed(1)+' s'):esc(r[k]);
+function table(R){const v=r=>sort.k=='id'&&!isNaN(r.id)?+r.id:r[sort.k]??'';R=[...R].sort((a,b)=>{const x=v(a),y=v(b);return(x<y?-1:x>y?1:0)*sort.d});const P=Math.max(1,Math.ceil(R.length/SIZE));page=Math.min(page,P-1);const C=COL[kind],S=R.slice(page*SIZE,page*SIZE+SIZE);
+ $('cnt').textContent=R.length?`${page*SIZE+1} to ${page*SIZE+S.length} of ${R.length.toLocaleString('en-IN')}`:'None to show';$('prev').disabled=!page;$('next').disabled=page>=P-1;
+ $('tb').innerHTML=S.length?`<table class="stack"><thead><tr>${C.map(([k,l])=>`<th aria-sort="${sort.k==k?sort.d>0?'ascending':'descending':'none'}"><button data-s="${k}">${l}${sort.k==k?sort.d>0?' ↑':' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${S.map(r=>`<tr>${C.map(([k,l])=>`<td data-l="${l}" ${k=='amt'||k=='time'?'class="num"':''}><div>${cell(r,k)}</div></td>`).join('')}</tr>`).join('')}</tbody></table>`:''}
+const ABOUT={Real:'Payments opened in a real UPI app, with the date, time and result each person reported.','Phone demo':'Pretend payments completed on the simulator’s phone screen.','Simulated test':'The 1,000 generated payments from upi_1000_payment_test.csv.'};
+function show(k,keep){if(k!=kind){kind=k;page=0;sort=k=='Simulated test'?{k:'id',d:1}:{k:'time',d:-1};if(!keep)clear()}
+ $('about').textContent=ABOUT[kind];$('tabs').innerHTML=KINDS.map(x=>`<button data-k="${x}" aria-pressed="${x==kind}">${LABEL[x]} (${of(x).length.toLocaleString('en-IN')})</button>`).join('');
+ const has=of(kind).length>0;$('none').hidden=has;$('dash').hidden=$('list').hidden=!has;$('fl').parentElement.hidden=!has;$('exp').disabled=!has;
+ if(!has){$('none').firstElementChild.innerHTML=kind=='Simulated test'?'<h2>The test file is not here yet</h2><p>Choose “Load CSV file” and pick upi_1000_payment_test.csv, or upload that file next to this page.</p>':kind=='Real'?`<h2>No real payments yet</h2><ol><li>On your phone, open the simulator and scan a real UPI QR code or enter a UPI ID.</li><li>Open the recommended app, pay, then come back and report the result.</li><li>${framed?'Under “Your payments”, download the real payments CSV and load it here.':'If you paid in this same browser, it appears here by itself. From another phone, download the real payments CSV there and load it here.'}</li></ol>`:'<h2>No phone demo payments yet</h2><p>Complete a simulated payment in the simulator, then open this page in the same browser or load its CSV.</p>';return}
+ options();draw()}
+function clear(){for(const i of['from','to','q','city','app','status','net'])$(i).value=''}
+function refresh(){const was=JSON.stringify(local);fromPhone();if(JSON.stringify(local)!=was){merge();show(kind,true)}}
+const OUT=[['record_type','kind'],['timestamp','time'],['payment','id'],['city','city'],['state','state'],['area_type','area'],['hour_24','hour'],['time_period','period'],['network','net'],['amount_inr','amt'],['app','app'],['result','status'],['seconds','sec'],['recommended_app','rec'],['rating_speed','sp'],['rating_ease','ea'],['rating_overall','al'],['would_recommend','wo'],['rating_average','avg'],['comment','note'],['payee','payee']];
+const cc=x=>{x=String(x??'');if(/^[=+@\t]|^-(?![\d.]+$)/.test(x))x="'"+x;return/[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+$('exp').onclick=async()=>{const t=[OUT.map(o=>o[0]),...filtered().map(r=>OUT.map(o=>r[o[1]]))].map(r=>r.map(cc).join(',')).join('\r\n');if(framed){try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied as CSV. Paste it into a spreadsheet.'}catch(e){$('msg').textContent='Copying was blocked by the browser.'}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='upi_'+kind.toLowerCase().replace(/ /g,'_')+'_view.csv';document.body.append(a);a.click();a.remove()};
+$('file').onchange=async e=>{const fs=[...e.target.files];let n=0,t=0,bad=[];for(const f of fs){const R=parse(await f.text());if(!R.length||!('recommended_app'in R[0])||!('amount_inr'in R[0])){bad.push(f.name);continue}const A=R.map(row),s=A.filter(r=>r.kind=='Simulated test');if(s.length){test=s;t=s.length}const o=A.filter(r=>r.kind!='Simulated test');loaded.push(...o);n+=o.length}e.target.value='';merge();
+ $('msg').textContent=(n||t?`Loaded ${n} payment${n==1?'':'s'}${t?` and ${t.toLocaleString('en-IN')} test rows`:''}. `:'')+(bad.length?`Could not read ${bad.join(', ')}: it is not a CSV from the simulator.`:'');show(n&&of('Real').length?'Real':kind,true)};
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k)show(k)};$('fl').addEventListener('input',()=>{page=0;draw()});$('clr').onclick=()=>{clear();page=0;draw()};
+$('tb').onclick=e=>{const k=e.target.dataset.s;if(k){sort={k,d:sort.k==k?-sort.d:1};page=0;table(filtered())}};$('prev').onclick=()=>{page--;table(filtered())};$('next').onclick=()=>{page++;table(filtered())};
+$('exp').textContent=framed?'Copy this view as CSV':'Download this view';$('sim').hidden=framed;
+addEventListener('storage',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(refresh,10000);
+// Everyone's shared payments, from the owner's Google Sheet
+let URLX='',KEYX='',busy=false;const KK='upi-admin-key',store=k=>{for(const s of['localStorage','sessionStorage'])try{window[s].removeItem(KK)}catch(e){}if(k)try{window[$('keep').checked?'localStorage':'sessionStorage'].setItem(KK,k)}catch(e){}};
+async function pull(first){if(!URLX||!KEYX||busy)return;busy=true;$('rl').disabled=true;const k=KEYX;if(first)$('msg').textContent='Connecting…';try{const j=await(await fetch(URLX,{method:'POST',body:JSON.stringify({action:'list',key:k})})).json();if(k!=KEYX)return;
+  if(!j.ok){if(j.error=='wrong_key'){off();$('msg').textContent='That key was not accepted. Copy it again from the “Admin key” tab of your sheet.'}else throw 0;return}
+  const was=JSON.stringify(remote);remote=j.rows.map(r=>row(Object.fromEntries(j.columns.map((c,i)=>[c,r[i]])))).filter(r=>r.kind!='Simulated test');$('kf').hidden=true;$('live').hidden=false;$('lv').textContent=`Connected. ${remote.length.toLocaleString('en-IN')} shared payment${remote.length==1?'':'s'}, updated ${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}`;if(first){store(k);$('akey').value='';$('msg').textContent=''}if(first||JSON.stringify(remote)!=was){merge();show(first&&of('Real').length?'Real':kind,true)}
+ }catch(e){$('msg').textContent='Your Google Sheet could not be reached. Check the address in config.js and that the web app allows “Anyone”.'}finally{busy=false;$('rl').disabled=false}}
+function off(){KEYX='';remote=[];store('');$('live').hidden=true;$('kf').hidden=!URLX;merge();show(kind,true)}
+$('kf').onsubmit=e=>{e.preventDefault();KEYX=$('akey').value.trim();if(KEYX)pull(true)};$('rl').onclick=()=>pull();$('dc').onclick=()=>{off();$('msg').textContent='Disconnected. The key was removed from this device.'};setInterval(()=>{if(!document.hidden)pull()},60000);
+if(!framed){const c=document.createElement('script');c.src='config.js?'+Math.floor(Date.now()/6e5);c.onload=()=>{const u=String(window.UPI_ENDPOINT||'').trim();if(!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(u)){if(u)$('msg').textContent='The address in config.js is not a web app address ending in /exec.';return}URLX=u;$('kf').hidden=false;for(const s of['sessionStorage','localStorage'])try{const k=window[s].getItem(KK);if(k){KEYX=k;$('keep').checked=s=='localStorage'}}catch(e){}if(KEYX)pull(true)};document.head.append(c)}
+fromPhone();merge();show('Real');
+fetch('upi_1000_payment_test.csv').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const A=parse(t).map(row);if(!test.length)test=A.filter(r=>r.kind=='Simulated test');loaded.push(...A.filter(r=>r.kind!='Simulated test'));merge();show(of('Real').length||kind!='Real'?kind:'Simulated test',true)}).catch(()=>{$('msg').textContent='The 1,000-payment file could not be opened automatically. Load it with the button.'});
+}
+</script></body></html>
